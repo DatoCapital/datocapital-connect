@@ -1,0 +1,26 @@
+# Run the tests of the company extractor on each push and pull request.
+# The tests send no requests to the API.
+#
+# Created: 2026-12-11 19:20 GMT
+
+name: tests
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  extractor:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.9", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - run: python -m unittest discover -s tools/company-extractor/tests -v
