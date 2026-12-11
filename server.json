@@ -1,0 +1,23 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "com.datocapital/api",
+  "title": "Dato Capital",
+  "description": "Companies, directors and filings from the official registers of 38 jurisdictions.",
+  "websiteUrl": "https://api.datocapital.com/docs/mcp",
+  "version": "0.3.0",
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://mcp.datocapital.com/mcp",
+      "headers": [
+        {
+          "name": "Authorization",
+          "description": "Optional when the client signs in with OAuth. Otherwise your Dato Capital API key, sent as: Bearer <api_key>. A free account gives a key at https://api.datocapital.com/dashboard",
+          "isRequired": false,
+          "isSecret": true,
+          "format": "string"
+        }
+      ]
+    }
+  ]
+}
