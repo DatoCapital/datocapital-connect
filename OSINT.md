@@ -6,12 +6,26 @@ investigators. It shows how to use the Dato Capital API, the MCP server and the
 register data about companies and their officers.
 
 All examples use the REST API with curl. An AI assistant connected to the MCP
-server does the same steps with the tools in brackets. Put your key in a
-variable first:
+server can do the same steps with the tools in brackets.
+
+**MCP clients.** The MCP server at `https://mcp.datocapital.com/mcp` has all
+the tools of this guide. The Dato Capital app for ChatGPT uses a smaller set of
+tools: it does not have the person search of workflow 5. The
+[README](README.md#chatgpt) gives the tools of each endpoint.
+
+Set the variables before you run the examples. Replace the example values with
+your own:
 
 ```sh
-export DATOCAPITAL_API_KEY=dc_live_...
+export DATOCAPITAL_API_KEY=dc_live_...   # your key
+export COUNTRY=pa                        # a two-letter country code
+export COMPANY_NUMBER=123456             # a national company number, as registered
+export NAME="Example Holdings"           # a company or person name
+export UEC=1234567890123456              # a Dato Capital company id, from an earlier answer
 ```
+
+The examples use `curl -sS`: `-s` hides the progress bar, and `-S` still shows
+an error when the request fails.
 
 ## What the data has
 
@@ -41,6 +55,10 @@ export DATOCAPITAL_API_KEY=dc_live_...
   the year of birth.
 - **The data is what the register published, when it published it.** A
   register can be late, incomplete or wrong. Check the dates.
+- **The fields depend on the country, the register and your plan.** Some
+  registers do not publish a field. Some fields are only on a paid plan, and the
+  answer then leaves them out. An absent field does not mean that the register
+  has no such information.
 
 ## Workflow 1: find the companies named in a document
 
@@ -66,42 +84,56 @@ Documents often give a registration number. Look it up directly
 (`resolve_company_number`):
 
 ```sh
-curl -s -L https://api.datocapital.com/v3/$COUNTRY/$COMPANY_NUMBER \
+curl -sS -L https://api.datocapital.com/v3/$COUNTRY/$COMPANY_NUMBER \
   -H "Authorization: Bearer $DATOCAPITAL_API_KEY"
 ```
 
-`$COUNTRY` is the two-letter code, for example `pa`, `vg` or `gi`. The answer
-is the company record. Its `uec` is the Dato Capital company id for the next
-steps.
+`$COUNTRY` is the two-letter code, for example `pa`, `vg` or `gi`. Write the
+number with letters, digits, dots and hyphens only; remove spaces. The API
+redirects the request to the company record, and `-L` follows the redirect. The
+`uec` of the record is the Dato Capital company id for the next steps. When no
+current record has that number, the answer is 404.
 
-## Workflow 3: who runs a company, and who runs its officers
+## Workflow 3: trace corporate officers and appointments
 
 List the officers (`get_company_officers`):
 
 ```sh
-curl -s "https://api.datocapital.com/v3/companies/$UEC/representatives?status=current" \
+curl -sS "https://api.datocapital.com/v3/companies/$UEC/representatives?status=current" \
   -H "Authorization: Bearer $DATOCAPITAL_API_KEY"
 ```
 
 Each item has the `holder` (the officer), the `role` and the dates:
 
 - `holder.type` is `individual` or `company`.
-- When the officer is a company, `holder.uec` is its company id. Run the same
-  request with that id to see the officers of the officer. This is how you
-  follow a chain of corporate directors, nominee companies and resident
-  agents across one or more registers.
-- `status=former` gives the past officers, and `status=all` gives both.
+- When the officer is a company with a record of its own, the item has
+  `holder.uec`, its company id. Run the same request with that id to see the
+  recorded officers of that company. This can show more layers of corporate
+  appointments, in one register or in several. It does not by itself show who
+  owns or controls a company, or that a company acts as a nominee.
+- `status=current` gives the current officers, `status=former` the past
+  officers, and `status=all` (the default) both. An officer is current when the
+  register has no departure on record.
 
-A large company can have hundreds of officers, most of them attorneys. Read the
-pages with `next_cursor` (see [the curl examples](examples/curl.md)).
+A large company can have hundreds of officers, most of them attorneys. The
+answer comes in pages. When `has_more` is `true`, send the `next_cursor` value
+as `cursor` to get the next page:
+
+```sh
+curl -sS -G "https://api.datocapital.com/v3/companies/$UEC/representatives" \
+  -H "Authorization: Bearer $DATOCAPITAL_API_KEY" \
+  --data-urlencode "status=current" --data-urlencode "cursor=$NEXT_CURSOR"
+```
+
+The filings and the searches use the same cursors.
 
 ## Workflow 4: the history of a company
 
 Read the filings, newest first (`get_company_filings`). Limit them to a period
-with `from_date` and `to_date`:
+of publication with `from_date` and `to_date` (both days included):
 
 ```sh
-curl -s "https://api.datocapital.com/v3/companies/$UEC/filings?from_date=2015-01-01&to_date=2017-12-31" \
+curl -sS "https://api.datocapital.com/v3/companies/$UEC/filings?from_date=2015-01-01&to_date=2017-12-31" \
   -H "Authorization: Bearer $DATOCAPITAL_API_KEY"
 ```
 
@@ -109,21 +141,23 @@ Find the older records of a company. A search leaves out the records that a
 newer record replaced, unless you ask for them with `superseded=true`:
 
 ```sh
-curl -s -G https://api.datocapital.com/v3/companies \
+curl -sS -G https://api.datocapital.com/v3/companies \
   -H "Authorization: Bearer $DATOCAPITAL_API_KEY" \
   --data-urlencode "q=$NAME" --data-urlencode "country=$COUNTRY" \
   --data-urlencode "superseded=true"
 ```
 
-In each of those records, `superseded_by` gives the current record and the
-reason, for example `name_change`.
+With `superseded=true` the search gives only the replaced records. In each of
+them, `superseded_by` gives the `uec` of the current record and the reason, for
+example `name_change`, `duplicate_name` or `dissolution`.
 
 ## Workflow 5: a person on the registers
 
-Search the officer records by name (`search_individuals`):
+Search the officer records by name (`search_individuals`; not in the ChatGPT
+app):
 
 ```sh
-curl -s -G https://api.datocapital.com/v3/individuals \
+curl -sS -G https://api.datocapital.com/v3/individuals \
   -H "Authorization: Bearer $DATOCAPITAL_API_KEY" \
   --data-urlencode "q=$NAME" --data-urlencode "country=$COUNTRY"
 ```

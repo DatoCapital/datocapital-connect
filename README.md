@@ -64,10 +64,17 @@ tools `search_companies`, `get_company_officers` and `get_company_filings`.
 
 ## For investigators and OSINT research
 
-Journalists, researchers and compliance analysts use the register data to find
-the companies named in a document, follow chains of corporate officers and
-nominee companies across offshore registers, and read the history of a company.
-The [OSINT guide](OSINT.md) shows each step with curl and with an AI assistant.
+The [OSINT research guide](OSINT.md) gives practical workflows with official
+company register data:
+
+- find the company names in documents and articles,
+- find companies by their registration numbers,
+- trace recorded corporate officers and appointments,
+- read the filing history and the former names of a company,
+- search director and officer records.
+
+Each workflow has a curl example and the matching MCP tool, with the limits of
+the data and good practice for verification.
 
 ## Get an API key
 
