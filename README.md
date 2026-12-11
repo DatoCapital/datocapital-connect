@@ -13,6 +13,9 @@ This repository has:
 - short examples of the REST API in curl, Python and Node.js,
 - [Company extractor](tools/company-extractor/), a tool that finds company
   names in a text, a file or a web page and checks them against the registers.
+- [A guide for investigators and OSINT research](OSINT.md): five workflows
+  from a document or a company number to the officers and the history of a
+  company, with prompts for AI assistants.
 
 This repository holds client setup and example code. Dato Capital hosts the
 MCP server and the API; their source code is not in this repository.
@@ -58,6 +61,13 @@ curl -s https://api.datocapital.com/v3/companies/4749209246543552/filings \
 
 An AI assistant connected to the MCP server does the same steps with the
 tools `search_companies`, `get_company_officers` and `get_company_filings`.
+
+## For investigators and OSINT research
+
+Journalists, researchers and compliance analysts use the register data to find
+the companies named in a document, follow chains of corporate officers and
+nominee companies across offshore registers, and read the history of a company.
+The [OSINT guide](OSINT.md) shows each step with curl and with an AI assistant.
 
 ## Get an API key
 
