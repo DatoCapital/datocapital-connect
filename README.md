@@ -14,7 +14,50 @@ This repository has:
 - [Company extractor](tools/company-extractor/), a tool that finds company
   names in a text, a file or a web page and checks them against the registers.
 
+This repository holds client setup and example code. Dato Capital hosts the
+MCP server and the API; their source code is not in this repository.
 All data access is read-only.
+
+## Example: from a name to the register record
+
+Search a company by name in one country:
+
+```sh
+curl -s -G https://api.datocapital.com/v3/companies \
+  -H "Authorization: Bearer $DATOCAPITAL_API_KEY" \
+  --data-urlencode "q=Banco Santander" --data-urlencode "country=ES"
+```
+
+```json
+{
+  "data": [
+    {
+      "uec": "4749209246543552",
+      "name": "BANCO SANTANDER",
+      "name_original": "BANCO SANTANDER, S.A.",
+      "country": "ES",
+      "company_number": "A39000013",
+      "status": { "name_local": "Active", "is_closed": false },
+      ...
+    }
+  ],
+  "has_more": true,
+  "next_cursor": "..."
+}
+```
+
+The `uec` is the Dato Capital company id. Use it to get the officers and the
+filings of the company:
+
+```sh
+curl -s https://api.datocapital.com/v3/companies/4749209246543552/representatives \
+  -H "Authorization: Bearer $DATOCAPITAL_API_KEY"
+curl -s https://api.datocapital.com/v3/companies/4749209246543552/filings \
+  -H "Authorization: Bearer $DATOCAPITAL_API_KEY"
+```
+
+An AI assistant connected to the MCP server does the same steps with the
+tools `search_companies`, `get_company_officers` and `get_company_filings`.
 
 ## Get an API key
 
@@ -33,11 +76,19 @@ Make a free account and copy your key from the
 | Registry | `com.datocapital/api` in the [official MCP registry](https://registry.modelcontextprotocol.io) |
 | Documentation | https://api.datocapital.com/docs/mcp |
 
-### Claude, ChatGPT and other hosted clients (OAuth)
+### Claude and other hosted clients (OAuth)
 
 Add a custom connector with the URL `https://mcp.datocapital.com/mcp`.
 Click **Connect**, sign in with your Dato Capital account and click **Allow**.
 You do not copy a key.
+
+### ChatGPT
+
+The Dato Capital app for ChatGPT uses a second endpoint,
+`https://mcp.datocapital.com/chatgpt`. It has the same sign-in and the same
+data, with a smaller set of tools: 8 of the 12 today. It does not have
+`get_company_report_availability`, `search_individuals`, `get_individual`
+and `whoami`. All other clients use `https://mcp.datocapital.com/mcp`.
 
 ### Claude Code
 

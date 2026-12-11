@@ -3,7 +3,7 @@
 # and check each name against the Dato Capital API.
 #
 # Created: 2026-12-11 13:45 GMT
-# Updated: 2026-12-11 14:30 GMT
+# Updated: 2026-12-11 19:10 GMT (Retry-After dates, network errors)
 #
 # Usage:
 #   export DATOCAPITAL_API_KEY=dc_live_...
@@ -25,8 +25,10 @@
 # option sets the maximum number of requests for one run.
 
 import argparse
+import email.utils
 import html.parser
 import json
+import socket
 import os
 import re
 import sys
@@ -180,11 +182,20 @@ def read_url(url):
     if not url.lower().startswith(("http://", "https://")):
         raise SystemExit("error: the URL must start with http:// or https://")
     request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
-    with urllib.request.urlopen(request, timeout=30) as response:
-        content_type = response.headers.get_content_type()
-        charset = response.headers.get_content_charset() or "utf-8"
-        body = response.read(MAX_PAGE_BYTES)
-    text = body.decode(charset, errors="replace")
+    try:
+        with urllib.request.urlopen(request, timeout=30) as response:
+            content_type = response.headers.get_content_type()
+            charset = response.headers.get_content_charset() or "utf-8"
+            body = response.read(MAX_PAGE_BYTES)
+    except urllib.error.HTTPError as error:
+        raise SystemExit(f"error: the page answered HTTP {error.code}")
+    except (urllib.error.URLError, socket.timeout, TimeoutError, ConnectionError) as error:
+        raise SystemExit(f"error: cannot read the page: {getattr(error, 'reason', error)}")
+    try:
+        text = body.decode(charset, errors="replace")
+    except LookupError:
+        # The page names a character set that Python does not know.
+        text = body.decode("utf-8", errors="replace")
     if content_type in ("text/html", "application/xhtml+xml"):
         return html_to_text(text)
     if content_type.startswith("text/"):
@@ -316,6 +327,26 @@ def find_candidates(text, max_words):
 # Check the candidates against the API
 # ---------------------------------------------------------------------------
 
+def retry_after_seconds(value, default=60):
+    """Return the wait of a Retry-After header in seconds.
+
+    2026-12-11 19:10 GMT: the header is a number of seconds or an HTTP date.
+    An unknown value gives the default.
+    """
+    if not value:
+        return default
+    value = value.strip()
+    if value.isdigit():
+        return int(value)
+    try:
+        when = email.utils.parsedate_to_datetime(value)
+    except (TypeError, ValueError):
+        return default
+    if when is None:
+        return default
+    return max(0, int(when.timestamp() - time.time()))
+
+
 def search_companies(api_key, query, country):
     params = {"q": query[:200], "page_size": "5"}
     if country:
@@ -332,7 +363,7 @@ def search_companies(api_key, query, country):
                 return json.load(response).get("data", [])
         except urllib.error.HTTPError as error:
             if error.code == 429:
-                wait = int(error.headers.get("Retry-After") or "60")
+                wait = retry_after_seconds(error.headers.get("Retry-After"))
                 if wait > MAX_RETRY_AFTER_SECONDS:
                     raise QuotaReached(f"the plan limit is reached; retry after {wait} seconds")
                 time.sleep(wait)
@@ -343,6 +374,11 @@ def search_companies(api_key, query, country):
             except ValueError:
                 pass
             raise ApiError(f"HTTP {error.code}: {detail}")
+        except (urllib.error.URLError, socket.timeout, TimeoutError, ConnectionError) as error:
+            # 2026-12-11 19:10 GMT: no answer from the API. Stop with a message, not a traceback.
+            raise ApiError(f"no answer from {API_BASE}: {getattr(error, 'reason', error)}")
+        except ValueError:
+            raise ApiError("the API sent an answer that is not JSON")
     raise ApiError("too many 429 responses")
 
 

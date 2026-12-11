@@ -33,6 +33,10 @@ Get a free API key on the [dashboard](https://api.datocapital.com/dashboard).
    name. When many companies have the same name, the script prefers the
    company with the legal form of the text, then an open company.
 
+A found company is a candidate match, not a proof. Different companies can
+have the same name, in one country or in many. Before you use a result, check
+the country, the company number and the address against your text.
+
 The list of legal forms is in `extract.py`. It is not complete: add the legal
 forms of your countries to `LEGAL_FORMS`.
 
@@ -61,3 +65,11 @@ the script stops.
 
 Read only the pages that you have the right to read. This tool reads one page
 for each run; it is not a crawler.
+
+## Tests
+
+The tests send no requests to the API. Run them from the repository root:
+
+```sh
+python3 -m unittest discover -s tools/company-extractor/tests
+```
