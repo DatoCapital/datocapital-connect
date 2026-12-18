@@ -1,8 +1,0 @@
-{
-  "mcpServers": {
-    "dato-capital": {
-      "type": "http",
-      "url": "https://mcp.datocapital.com/mcp"
-    }
-  }
-}

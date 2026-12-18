@@ -101,13 +101,13 @@ You do not copy a key.
 
 ### Claude plugin
 
-The [Dato Capital plugin](plugins/dato-capital) adds the same server and three
+The [Dato Capital plugin](https://github.com/DatoCapital/claude-plugin) adds the same server and three
 skills: a company check, an officer check and the matching of a list of company
 names to register records. The skills tell Claude which tools to use and how to
 report the results. In Claude Code:
 
 ```
-/plugin marketplace add DatoCapital/datocapital-connect
+/plugin marketplace add DatoCapital/claude-plugin
 /plugin install dato-capital@dato-capital
 ```
 
