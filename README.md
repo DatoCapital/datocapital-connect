@@ -99,6 +99,18 @@ Add a custom connector with the URL `https://mcp.datocapital.com/mcp`.
 Click **Connect**, sign in with your Dato Capital account and click **Allow**.
 You do not copy a key.
 
+### Claude plugin
+
+The [Dato Capital plugin](plugins/dato-capital) adds the same server and three
+skills: a company check, an officer check and the matching of a list of company
+names to register records. The skills tell Claude which tools to use and how to
+report the results. In Claude Code:
+
+```
+/plugin marketplace add DatoCapital/datocapital-connect
+/plugin install dato-capital@dato-capital
+```
+
 ### ChatGPT
 
 The Dato Capital app for ChatGPT uses a second endpoint,
